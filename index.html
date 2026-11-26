@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Школа">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0f141a">
+<meta name="color-scheme" content="dark">
+<title>Школа: Мозговой штурм</title>
+
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+
+<!-- Manifest — статический файл manifest.json (см. <link rel="manifest"> выше). Здесь генерируются только BRAIN_SHAPES и apple-touch-icon -->
+<script>
+(function(){
+  /* Силуэт мозга: графитовый корпус, циановые контуры, синапсы в извилинах.
+     Цвета заданы атрибутами (иконка рисуется и без CSS); анимацию (.syn, .sig) даёт style.css. */
+  var CY = '#35d0e6', AM = '#f2a93b';
+  var FOLDS = [
+    'M60 70C75 65 80 80 70 88', 'M62 120C78 115 85 128 76 138',
+    'M140 70C125 65 120 80 130 88', 'M138 120C122 115 115 128 124 138',
+    'M44 94C58 100 66 94 84 102', 'M156 94C142 100 134 94 116 102',
+    'M72 52C82 56 88 66 84 78', 'M128 52C118 56 112 66 116 78',
+    'M84 112C92 108 94 120 88 128', 'M116 112C108 108 106 120 112 128'
+  ];
+  var NODES = [[70,88],[76,138],[130,88],[124,138],[84,102],[116,102],[84,78],[116,78],[88,128],[112,128],[100,66],[100,122]];
+  var BRAIN =
+    '<defs><linearGradient id="brainGrad" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#26323f"/><stop offset="1" stop-color="#0f141a"/></linearGradient></defs>' +
+    '<path d="M100 40C85 20 50 25 42 55C20 60 15 95 32 108C22 128 40 155 62 150C70 168 95 170 100 155C105 170 130 168 138 150C160 155 178 128 168 108C185 95 180 60 158 55C150 25 115 20 100 40Z" fill="url(#brainGrad)" stroke="' + CY + '" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M100 42V154" stroke="' + CY + '" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  BRAIN += '<g stroke="' + CY + '" stroke-opacity=".65" stroke-width="2.4" fill="none" stroke-linecap="round">' +
+    FOLDS.map(function(d){ return '<path d="' + d + '"/>'; }).join('') + '</g>';
+  BRAIN += '<g stroke="#8cf0ff" stroke-width="2.2" fill="none" stroke-linecap="round">' +
+    FOLDS.map(function(d, i){ return '<path class="sig d' + (i % 4) + '" d="' + d + '" pathLength="100" stroke-dasharray="14 86"/>'; }).join('') + '</g>';
+  BRAIN += NODES.map(function(p, i){
+    return '<circle class="syn d' + (i % 4 + 1) + '" cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="' + (i % 2 ? AM : CY) + '"/>';
+  }).join('');
+  window.BRAIN_SHAPES = BRAIN;
+
+  var iconSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+    '<rect width="512" height="512" fill="#0f141a"/>' +
+    '<circle cx="256" cy="256" r="196" fill="#18202a" stroke="#35d0e6" stroke-width="10"/>' +
+    '<g transform="translate(96 96) scale(1.6)">' + BRAIN + '</g></svg>';
+  var svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+  // iOS не принимает SVG как apple-touch-icon — рисуем PNG через canvas
+  var img = new Image();
+  img.onload = function(){
+    try{
+      var c = document.createElement('canvas'); c.width = c.height = 180;
+      c.getContext('2d').drawImage(img, 0, 0, 180, 180);
+      var a = document.createElement('link');
+      a.rel = 'apple-touch-icon'; a.sizes = '180x180'; a.href = c.toDataURL('image/png');
+      document.head.appendChild(a);
+    }catch(e){}
+  };
+  img.src = svgUrl;
+})();
+</script>
+</head>
+
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <div class="res main"><div class="lbl">Знания</div><div class="val" id="resKnowledge">0</div></div>
+    <div class="res"><div class="lbl">за клик</div><div class="val" id="resClick">+1</div></div>
+    <div class="res"><div class="lbl">в секунду</div><div class="val" id="resSec">0</div></div>
+  </header>
+
+  <main>
+    <!-- Добыча -->
+    <section class="tab active" id="tab-mine">
+      <div class="hint">Синтез знаний</div>
+      <div class="brainWrap">
+        <button id="brainBtn" aria-label="Нейроядро: нажми, чтобы получить знания"></button>
+        <div id="heroRing"></div>
+        <div id="pulseLayer"></div>
+        <div id="examHud" aria-live="off">
+          <div class="exTop"><b id="exCount">0 / 0</b><em id="exTime">00.0 сек</em></div>
+          <div class="exBar"><i id="exFill"></i></div>
+          <div class="exHint" id="exHint">Держи ритм!</div>
+        </div>
+      </div>
+      <div class="sub" id="mineSub">Кликов: 0</div>
+      <div id="comboBadge" aria-hidden="true">
+        <div class="cbT">Серия</div>
+        <b id="cbMult">×1</b>
+        <span id="cbInfo"></span>
+        <div class="cbBar"><u id="cbFill"></u></div>
+      </div>
+      <button id="examBtn" type="button">
+        <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16l1.5 1.5L14 14"/></svg>
+        <span>Экзамены</span><i id="examDot"></i>
+      </button>
+      <div id="hyperBar"><i></i><span></span></div>
+    </section>
+
+    <!-- Улучшения -->
+    <section class="tab" id="tab-upgrades">
+      <div class="upgHead">
+        <div class="seg" id="upgSections" role="tablist" aria-label="Раздел улучшений">
+          <button data-sec="click" role="tab">Прокачка клика</button>
+          <button data-sec="passive" role="tab">Пассивный доход</button>
+        </div>
+        <div class="seg small" id="buyModes" aria-label="Количество покупки">
+          <button data-mode="1">×1</button>
+          <button data-mode="10">×10</button>
+          <button data-mode="max">MAX</button>
+        </div>
+      </div>
+      <div class="upgList" id="upgradeList"></div>
+    </section>
+
+    <!-- Престиж -->
+    <section class="tab scroll" id="tab-prestige">
+      <h2 class="pageTitle">Престиж</h2>
+
+      <div class="card">
+        <h3>Озарения</h3>
+        <div class="row"><span>Доступно Озарений</span><span id="prPoints">0</span></div>
+        <div class="row"><span>Получено за всё время</span><span id="prEarned">0</span></div>
+        <div class="row"><span>Перерождений</span><span id="prResets">0</span></div>
+        <div class="row"><span>Бонус ко всем Знаниям</span><span id="prMult">+0%</span></div>
+        <p id="prBonusInfo"></p>
+      </div>
+
+      <div class="card">
+        <h3>Перерождение</h3>
+        <p id="prFormula"></p>
+        <div class="row"><span>Знаний за этот ран</span><span id="prRun">0</span></div>
+        <div class="row"><span>Озарений при Перерождении</span><span id="prGain">+0</span></div>
+        <div class="row"><span>Следующее Озарение при</span><span id="prNext">0</span></div>
+        <div class="row"><span>Бонус после Перерождения</span><span id="prAfter">+0%</span></div>
+        <button class="btn" id="btnRebirth" disabled>Совершить Перерождение</button>
+        <p id="prNote"></p>
+      </div>
+
+      <div class="secLabel">Навыки Озарения</div>
+      <div id="skillList" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <!-- Достижения -->
+    <section class="tab scroll" id="tab-achievements">
+      <h2 class="pageTitle">Достижения</h2>
+
+      <div class="card">
+        <h3>Награды</h3>
+        <div class="row"><span>Открыто</span><span id="achCount">0 / 0</span></div>
+        <div class="row"><span>Бонус ко всем Знаниям</span><span id="achBonus">+0%</span></div>
+        <p id="achInfo"></p>
+      </div>
+
+      <div class="achList" id="achList"></div>
+    </section>
+
+    <!-- Настройки -->
+    <section class="tab scroll" id="tab-settings">
+      <h2 class="pageTitle">Настройки</h2>
+
+      <div class="card">
+        <h3>Звук</h3>
+        <div class="row"><span>Звуковые эффекты</span><button class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Звуковые эффекты"></button></div>
+        <div class="row"><span>Фоновая музыка</span><button class="switch" id="musicSwitch" role="switch" aria-checked="true" aria-label="Фоновая музыка"></button></div>
+        <div class="row"><span>Громкость эффектов</span><span id="volVal">60%</span></div>
+        <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="Громкость эффектов">
+        <div class="row"><span>Громкость музыки</span><span id="musicVolVal">30%</span></div>
+        <input type="range" id="musicVolume" min="0" max="1" step="0.01" aria-label="Громкость музыки">
+      </div>
+
+      <div class="card">
+        <h3>Сохранение</h3>
+        <p>Игра сохраняется автоматически. Код сохранения нужен для переноса прогресса, например из Safari в приложение с экрана «Домой».</p>
+        <textarea id="saveBox" placeholder="Здесь появится код сохранения. Для импорта вставь код сюда." spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+        <div class="btnrow">
+          <button class="btn" id="btnExport">Экспорт сохранения</button>
+          <button class="btn sec" id="btnImport">Импорт сохранения</button>
+        </div>
+        <button class="btn danger" id="btnReset">Сбросить прогресс</button>
+      </div>
+
+      <div class="card">
+        <h3>Статистика</h3>
+        <div class="row"><span>Кликов</span><span id="stClicks">0</span></div>
+        <div class="row"><span>Знаний за всё время</span><span id="stTotal">0</span></div>
+        <div class="row"><span>Время в игре</span><span id="stTime">0</span></div>
+        <div class="row"><span>Перерождений совершено</span><span id="stResets">0</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Установка</h3>
+        <p>Safari → «Поделиться» → «На экран Домой». Игра откроется на весь экран.</p>
+        <p id="verInfo"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="mine" class="active">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      <span>Добыча</span>
+    </button>
+    <button data-tab="upgrades">
+      <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <span>Улучшения</span>
+    </button>
+    <button data-tab="prestige">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+      <span>Престиж</span>
+    </button>
+    <button data-tab="achievements">
+      <svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+      <span>Награды</span>
+    </button>
+    <button data-tab="settings">
+      <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+      <span>Настройки</span>
+    </button>
+  </nav>
+</div>
+
+<div id="fx"></div>
+<div id="examOverlay" hidden>
+  <div class="examBox" role="dialog" aria-label="Экзамены">
+    <div class="examHead"><span>Экзамены</span><button class="examClose" id="examClose" type="button" aria-label="Закрыть">✕</button></div>
+    <div class="examBody" id="examBody"></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="achToast" role="status" aria-live="polite">
+  <div class="at-ico"><svg viewBox="0 0 24 24"></svg></div>
+  <div class="at-body"><div class="at-t"></div><div class="at-n"></div><div class="at-b"></div></div>
+</div>
+
+<!-- Порядок важен: данные → ядро → формулы → звук → интерфейс → вкладки → достижения → цикл и старт.
+     Все модули общаются через объект window.SC (создаётся в core.js). -->
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="formulas.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+<script src="ui_tabs.js"></script>
+<script src="achievements.js"></script>
+<script src="pulse.js"></script>
+<script src="exams.js"></script>
+<script src="game.js"></script>
+
+<!-- Service Worker (офлайн-кэш). Только по http(s): при локальном открытии файла (file://) не регистрируется и ошибок не даёт -->
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
